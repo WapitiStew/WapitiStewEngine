@@ -67,6 +67,8 @@ Tmr details camera selection, callback states and frame layout; OUI covers resou
 - [XPT Transport設計（日本語）](design/ja/XptTransport.md)
 - [IUI Keyboard design (English)](design/en/IuiKeyboard.md)
 - [IUI Keyboard設計（日本語）](design/ja/IuiKeyboard.md)
+- [IUI Gamepad design (English)](design/en/IuiGamepad.md)
+- [IUI Gamepad設計（日本語）](design/ja/IuiGamepad.md)
 - [OUI Renderer design (English)](design/en/OuiRenderer.md)
 - [OUI Renderer設計（日本語）](design/ja/OuiRenderer.md)
 - [OUI Projection design (English)](design/en/OuiProjection.md)
@@ -106,4 +108,5 @@ Build手順および各言語の利用Guideを参照してください。
 
 | 日付 | 変更内容 |
 | --- | --- |
+| 2026-12-06 | IUI Gamepadの正式設計を英語・日本語の入口に追加。 |
 | 2026-09-20 | 公開初版の仕様と手順を記載。 |

@@ -139,8 +139,7 @@ set(WSE_GEF_SOURCES
 	core/gef/error/GefError.cpp
 )
 
-# IUI has no portable implementation at all, so unlike the lists above this one starts empty and is
-# filled only when one of the two supported platforms is selected.
+# Keyboard selects a native backend. Optional gamepad state is common to both platforms.
 set(WSE_IUI_SOURCES "")
 if(WSE_BUILD_IUI AND WIN32)
 	list(APPEND WSE_IUI_SOURCES
@@ -151,6 +150,14 @@ elseif(WSE_BUILD_IUI AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
 	list(APPEND WSE_IUI_SOURCES
 		core/iui/binding/IuiErrorAdapter.cpp
 		platform/iui/linux/device/Keyboard.cpp
+	)
+endif()
+
+if(WSE_ENABLE_IUI_GAMEPAD)
+	list(APPEND WSE_IUI_SOURCES
+		core/iui/device/Gamepad.cpp
+		core/iui/device/GamepadError.cpp
+		platform/iui/sdl/device/SdlGamepadBackend.cpp
 	)
 endif()
 
@@ -361,6 +368,21 @@ foreach(wse_component IN ITEMS Xpt Gef Iui Oui Tmr Vpj)
 		list(APPEND WSE_EXPORT_TARGETS ${wse_component_target})
 	endif()
 endforeach()
+
+if(WSE_ENABLE_IUI_GAMEPAD)
+	target_compile_definitions(WSE_Iui INTERFACE WSE_HAS_IUI_GAMEPAD=1)
+	target_compile_definitions(WonderStewEngine PRIVATE WSE_HAS_IUI_GAMEPAD=1)
+	target_link_libraries(WonderStewEngine PRIVATE WSE::PrivateSdl3)
+	if(WIN32)
+		add_custom_command(TARGET WonderStewEngine POST_BUILD
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
+				"$<TARGET_FILE:WSE::PrivateSdl3>" "$<TARGET_FILE_DIR:WonderStewEngine>"
+			VERBATIM
+		)
+	elseif(WSE_LIBRARY_TYPE STREQUAL "SHARED")
+		set_property(TARGET WonderStewEngine APPEND PROPERTY INSTALL_RPATH "$ORIGIN")
+	endif()
+endif()
 
 # A separate facade kept alive so a Consumer that linked WSE::VpjVideo before LAN video was folded
 # into VPJ still resolves. It adds only the compatibility macro on top of WSE::Vpj.

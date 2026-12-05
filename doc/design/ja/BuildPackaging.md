@@ -2,7 +2,7 @@
 
 > Canonical source: [English Build and Packaging Design](../en/BuildPackaging.md)
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-11-14
+> Last synchronized: 2026-12-06
 
 ## Build model
 
@@ -226,6 +226,32 @@ SBOM生成はこの明示されたExpressionを読み、License metadataやFile�
 古いPackageに新しい条件を暗黙適用してはいけません。公開Package検査はSDKのLicenseとNoticeの
 Byte一致も検査します。InstallするNode packageのMetadataも同じ組合せのExpressionを使います。
 
+リリース工程ではアーカイブの作成前に、インストール済みパッケージに対して
+[make_release_metadata.py](../../../tools/release/make_release_metadata.py)を実行します。
+`wse-package.json`とインストール済みの`vendor/*/wse-dependency.json`から、`sbom.cdx.json`（CycloneDX 1.5）と
+`THIRD_PARTY_NOTICES.md`をパッケージのルートに生成します。`wse-package.json`の`dependency_catalog`は選択可能な
+依存のカタログです。個別パッケージの同梱一覧にはリリースSBOMを使います。依存アーカイブのハッシュは固定した
+取得元のアーカイブを示します。`cmake --install`は後続の生成に必要なメタデータとライセンスファイルを配置します。
+
+[選択式のC++ Gamepad](IuiGamepad.md)は、Bootstrapの`--component iui-gamepad`とCMakeの
+`WSE_ENABLE_IUI_GAMEPAD=ON`でSDL 3.4.22を選択します。WSEのSHAREDとSTATICは共に同梱のSDL共有ランタイムを
+使用します。利用側は`WSE_HAS_IUI_GAMEPAD=1`を公開する`WSE::Iui`をリンクします。SDLのヘッダーと型は内部に留めます。
+`wse-package.json`の機能フラグは`features.iui_gamepad`です。Windows x64のランタイムは`bin/SDL3.dll`で、STATIC
+パッケージには`vendor/sdl3/lib/SDL3.lib`も入ります。Linux x64とARM64のランタイムは`lib/libSDL3.so.0`で、
+SHAREDのWSEは`$ORIGIN`をロードパスに使用します。インストール済みのCMake設定はSTATIC利用側に必要なリンク
+ターゲットを復元します。Gamepad無効時はGamepadのヘッダー、SDLランタイム、SDLのライセンスファイル・依存情報を
+除外します。CMakeの構成はオフラインで行います。
+
+Linux用SDLランタイムのlibc ABIはビルド環境に依存します。Ubuntu 24.04 x64の検証ビルドは
+`GLIBC_2.38`のシンボルを参照します。より古いディストリビューション向けに配布する場合は、
+対象のsysrootでSDLとWSEをビルドし、そのディストリビューション上でインストール済みSDKの
+外部利用を確認します。
+
+Gamepad有効時は`vendor/sdl3`にSDLのZlibライセンス、HIDAPI、yuv2rgb、fdlibmの告知、固定バージョン、取得元、
+アーカイブのSHA-256を記録します。
+生成したSDLの項目と告知を実際のインストール内容と照合します。無効時はパッケージ、SBOM、第三者告知にSDLを含めません。
+これらの条件をSHAREDとSTATICの両方で確認します。
+
 OverlayはTarget hookで`WSE_EXTENSION_LICENSE_IDENTIFIER`と`WSE_EXTENSION_LICENSE_FILE`を供給します。
 選択したOverlayにこれらの条件がなければConfigureに失敗します。公開LICENSEとNOTICEを保持したまま、
 ExtensionのLicenseを`LICENSE.extension`としてInstallします。PackageとSBOMには
@@ -239,6 +265,7 @@ ExtensionへのApache許諾を意味しません。Extensionの識別子と条�
 
 | 日付 | 変更内容 |
 | --- | --- |
+| 2026-12-06 | Gamepadの配布境界、Linuxのlibc互換性、インストール済みパッケージからのSBOM・告知生成を追加。 |
 | 2026-11-14 | Windowsの導入済みPython優先起動、UTF-8出力、Offline／Cacheを守るRuntime fallbackを規定。 |
 | 2026-10-15 | 文書のVersion表記をWSE 1.1.0へ同期。 |
 | 2026-09-21 | 公開SDKのApache表示と、公開・併用Packageの明示的なLicense metadataを追加した。 |

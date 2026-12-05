@@ -2,7 +2,7 @@
 
 > Canonical source: [English Public API Reference](../en/API_REFERENCE.md)
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-11-05
+> Last synchronized: 2026-12-06
 
 本書はInstall Packageの`include/wse/api`配下に含まれる公開Headerを対象とした操作仕様です。実装詳細、
 機種依存Extensionおよび公開Packageに含まれないComponentは扱いません。
@@ -254,6 +254,23 @@ Linuxは全Key Sourceが失敗しKey照会にEACCES／EPERMがあれば`Permissi
 
 Platform別可用性、Poll順序、Callback／Copyの寿命と実機検証は[IUI Keyboard設計](../design/ja/IuiKeyboard.md)を参照してください。
 
+### 選択式のIUI Gamepad（C++）
+
+`WSE_ENABLE_IUI_GAMEPAD=ON`の場合、`<iui/stew.h>`と`WSE::Iui`で`wse::iui::Gamepad`を利用できます。
+対象ターゲットは`WSE_HAS_IUI_GAMEPAD=1`を公開します。メインスレッドで初期化し、入力処理周期につき1回
+`update(input_active)`を呼び出して、次の更新前に`frame()`と`findDeviceInfo(id)`の参照を読みます。
+`GamepadStatus`が全体の失敗を報告し、各フレームサンプルは個別の可用性とエラーを持ちます。
+
+| 問い合わせ | 結果 |
+| --- | --- |
+| `frame().connection_changes` | 今回の更新で観測した接続・切断ID。 |
+| `frame().gamepads`／`frame().findState(id)` | 一貫した複数台の観測／機器ごとの参照。 |
+| `isDown`、`isUp`、`wasPressed`、`wasReleased` | 対応済みの有効ボタンの現在値とフレーム内の差分。 |
+| `axis_value`と軸フィールド | 正規化済みのスティック（`[-1, 1]`）またはトリガー（`[0, 1]`）の値。 |
+| `isFresh` | 入力を消費できるフレームか、設定した鮮度の閾値内かの判定。 |
+
+寿命、正規化、ランタイムの所有、フレームを消費する条件は、[IUI Gamepad設計](../design/ja/IuiGamepad.md)を参照してください。
+
 ## 設定/CSV/BIN (gef)
 
 - CSV: `CSVController::read`, `readWithLimits`, `readReplace`, `write`, `writeAtomic`, `contents`, `toDataMAP2D`
@@ -396,6 +413,7 @@ BytesTransferred、ReceivedData、SourceEndpointはManaged値で、Disposeは不
 
 | 日付 | 変更内容 |
 | --- | --- |
+| 2026-12-06 | 選択式C++ Gamepad APIとフレームの問い合わせを追加。 |
 | 2026-11-05 | Opt-in非同期Log Runtime、型付き本文Builder、完了契約を追加。 |
 | 2026-10-15 | 文書のVersion表記をWSE 1.1.0へ同期。 |
 | 2026-10-15 | 正のint32の任意Baud要求、OS読戻し完全一致と代表15種類の検証を記載。 |

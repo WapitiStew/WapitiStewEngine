@@ -43,6 +43,9 @@
 
 // device.
 #include "device/Keyboard.h"
+#if defined(WSE_HAS_IUI_GAMEPAD)
+#include "device/Gamepad.h"
+#endif
 
 // utility.
 

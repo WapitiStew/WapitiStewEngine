@@ -2,7 +2,7 @@
 
 > Canonical source: [English Design Verification](../en/DesignVerification.md)
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-11-05
+> Last synchronized: 2026-12-06
 
 ## 目的と読み方
 
@@ -46,6 +46,7 @@ CTest登録は[WseTests.cmake](../../../cmake/WseTests.cmake)にあります。
 | 厳密／部分進捗Result | [Result](ResultContract.md)、[XPT](XptTransport.md) | `wse.core.result_contract`、XPT契約 | 部分進捗では値／Error Access前提が異なる |
 | XPT-OP-01～XPT-HTTP-06: Context・Transport状態・Retry | [XPT](XptTransport.md) | [TCP](../../../test/characterization/xpt_tcp_loopback.cpp)、[UDP](../../../test/characterization/xpt_udp_loopback.cpp)、[Serial](../../../test/characterization/xpt_serial_port_contract.cpp)、[HTTP](../../../test/characterization/xpt_http_contract.cpp)、[Retry](../../../test/characterization/xpt_retry_policy_contract.cpp) | Loopback／PTYは実機受入ではない。Deadlineの限界はSource確認も必要 |
 | IUI-STATE-01～IUI-LIFE-04: 観測、Poll、Owner | [IUI](IuiKeyboard.md) | Lifecycleと`wse.iui.keyboard_devices_contract` | 拒否・再接続・結合・確保巻戻しを注入。Kernel時刻やCallback全競合の証明ではない |
+| IUI Gamepadのフレーム・ランタイム・配布 | [IUI Gamepad](IuiGamepad.md)、[Build／Packaging設計](BuildPackaging.md) | `wse.iui.gamepad_contract`、`wse.iui.gamepad_sdl_contract`、機能有効／無効のパッケージ検証 | 実機の対応範囲と性能は`HARDWARE_ON_HOLD` |
 | TMR-OWNER-01 / TMR-OPEN-02: Camera所有・選択 | [Tmr](TmrCamera.md) | `wse.tmr.webcamera_contract`とBackend／Source確認 | Fake Backend。選択Cacheと部分Open失敗を網羅しない |
 | TMR-CALLBACK-03: 配信とStreaming | [Tmr](TmrCamera.md) | `wse.tmr.camera_backend_contract`、`wse.tmr.camera_start_stop_contract` | Callable／Thread／Read故障、巻戻し、公開、Read／Stop／Owner／自己Stop競合。全確保点／Native故障の網羅ではない |
 | V4L2 Queue lifecycle | [Tmr](TmrCamera.md) | `wse.tmr.v4l2_lifecycle_contract` | 実AdapterにQBUF／STREAMON／STREAMOFF故障を注入し再開と後始末順序を確認。Deviceは開かない |
@@ -150,6 +151,7 @@ SkipをHardware成功へ変えてはいけません。
 
 | 日付 | 変更内容 |
 | --- | --- |
+| 2026-12-06 | Gamepadのフレーム、ランタイム、配布の契約を検証範囲に対応付け。 |
 | 2026-11-05 | 非同期Logの明示所有・型付き本文・完了契約をCore Testへ対応付け。 |
 | 2026-10-15 | 文書のVersion表記をWSE 1.1.0へ同期。 |
 | 2026-09-20 | 公開初版の仕様と手順を記載。 |

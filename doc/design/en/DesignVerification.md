@@ -2,7 +2,7 @@
 
 > Canonical language: English
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-11-05
+> Last synchronized: 2026-12-06
 
 ## Purpose and interpretation
 
@@ -49,6 +49,7 @@ On narrow screens, scroll the table horizontally to read all four columns.
 | Strict and partial results | [Result](ResultContract.md), [XPT](XptTransport.md) | `wse.core.result_contract`, XPT transport contracts | Success/error access preconditions differ for partial results |
 | XPT-OP-01 through XPT-HTTP-06: context, transport states and retry | [XPT](XptTransport.md) | [TCP](../../../test/characterization/xpt_tcp_loopback.cpp), [UDP](../../../test/characterization/xpt_udp_loopback.cpp), [Serial](../../../test/characterization/xpt_serial_port_contract.cpp), [HTTP](../../../test/characterization/xpt_http_contract.cpp), [Retry](../../../test/characterization/xpt_retry_policy_contract.cpp) | Loopback/PTY is not physical-device acceptance; deadline limitations also require source review |
 | IUI-STATE-01 through IUI-LIFE-04: observations, polling and owner | [IUI](IuiKeyboard.md) | Lifecycle plus `wse.iui.keyboard_devices_contract` | Injected denial, reconnect, aggregation and allocation rollback; no kernel timing or complete callback race proof |
+| IUI Gamepad frames, runtime and distribution | [IUI Gamepad](IuiGamepad.md), [Build and packaging](BuildPackaging.md) | `wse.iui.gamepad_contract`, `wse.iui.gamepad_sdl_contract`, enabled/disabled package verification | Physical coverage and performance are `HARDWARE_ON_HOLD` |
 | TMR-OWNER-01 / TMR-OPEN-02: camera ownership and selection | [Tmr](TmrCamera.md) | `wse.tmr.webcamera_contract` and backend/source review | Fake backend; not every selection-cache or partial-open failure |
 | TMR-CALLBACK-03: delivery versus streaming | [Tmr](TmrCamera.md) | `wse.tmr.camera_backend_contract`, `wse.tmr.camera_start_stop_contract` | Callable/launch/read faults, rollback, publication and read/stop/owner/self-stop races; not an exhaustive allocator or native fault sweep |
 | V4L2 queue lifecycle | [Tmr](TmrCamera.md) | `wse.tmr.v4l2_lifecycle_contract` | Actual adapter with synthetic QBUF/STREAMON/STREAMOFF faults, retry and cleanup order; no device access |
@@ -166,6 +167,7 @@ that every implementation limitation has been repaired.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-06 | Map Gamepad frame, runtime and distribution contracts to their evidence scope. |
 | 2026-11-05 | Map explicit async-log ownership, typed body and completion contracts to the Core test. |
 | 2026-10-15 | Synchronize documentation identity with WSE 1.1.0. |
 | 2026-09-20 | Initial public baseline of the current contracts and procedures. |

@@ -2,7 +2,7 @@
 
 > Canonical language: English
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-11-14
+> Last synchronized: 2026-12-06
 
 WSE requires C++17 and CMake 3.24 or later (3.25 or later for presets). The supported build
 environments are:
@@ -168,6 +168,29 @@ cmake --preset wse-local
 The verification toolchains stay host-native throughout, because a JDK or a Node.js runtime has to
 run on the machine that builds rather than on the machine being built for.
 
+### Optional C++ Gamepad
+
+Select `iui-gamepad` to provision the pinned SDL3 dependency and enable IUI Gamepad in
+the generated preset. For example, use the WSE source root on Windows or Linux:
+
+```bat
+bootstrap.bat --language cpp --component iui-gamepad
+cmake --preset wse-local
+cmake --build build\wse-local --config Release
+```
+
+```sh
+python3 bootstrap.py --language cpp --component iui-gamepad
+cmake --preset wse-local
+cmake --build build/wse-local
+```
+
+For disconnected builds, pass `--offline --cache-dir <cache>` to Bootstrap and use a
+cache staged with the same component selection. Manual configurations use
+`WSE_ENABLE_IUI_GAMEPAD=ON` with `WSE_BUILD_IUI=ON` and a provisioned SDL3 dependency.
+`WSE_ENABLE_IUI_GAMEPAD` defaults to `OFF`. C++ applications link `WSE::Iui`; see the
+[Gamepad design](../design/en/IuiGamepad.md) for the API and supported scope.
+
 ### The generated preset
 
 The resolved selection is written to `CMakeUserPresets.json` as the configure preset `wse-local`,
@@ -184,7 +207,8 @@ whether each selected toolchain is installed without changing anything.
 ## Dependency bootstrap for optional components
 
 The WSE-owned manifest pins libjpeg-turbo 3.0.4, libcurl 8.21.0,
-libcamera 0.7.2, nlohmann/json 3.12.0, pybind11 3.1.0, and the Node 24.19.0 headers used by the optional bindings.
+libcamera 0.7.2, nlohmann/json 3.12.0, pybind11 3.1.0, the Node 24.19.0 headers used by the
+optional bindings, and SDL 3.4.22 for optional Gamepad.
 CMake configure never downloads them. On a connected staging PC, create the cache from the WSE
 source root:
 
@@ -615,6 +639,7 @@ wants the old spelling defines its own local alias over `WSE::Core`.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-06 | Document explicit Bootstrap selection and the build switch for C++ Gamepad. |
 | 2026-11-14 | Explain Windows installed-Python detection, UTF-8 capture, and offline/cache-safe launcher startup. |
 | 2026-10-15 | Synchronize documentation identity with WSE 1.1.0. |
 | 2026-09-20 | Initial public baseline of the current contracts and procedures. |

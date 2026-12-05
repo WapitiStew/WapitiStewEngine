@@ -118,6 +118,13 @@ if(WSE_STANDALONE_BUILD)
 		if(WSE_BUILD_${wse_component_upper})
 			if(wse_component STREQUAL "vpj")
 				# VPJのHeaderはExtension Overlayが持ち、Overlay自身がinstallする。
+			elseif(wse_component STREQUAL "iui" AND NOT WSE_ENABLE_IUI_GAMEPAD)
+				install(DIRECTORY api/iui/ DESTINATION include/wse/api/iui
+					FILES_MATCHING
+						PATTERN "*.h"
+						PATTERN "*.hpp"
+						PATTERN "Gamepad.h" EXCLUDE
+						PATTERN "GamepadError.h" EXCLUDE)
 			elseif(wse_component STREQUAL "tmr")
 				# api/tmrに残るHeaderはすべて公開面である。機種固有のHeaderが
 				# Overlayへ移ったため、選り分けるためのAllowlistは要らなくなった。
@@ -136,6 +143,39 @@ if(WSE_STANDALONE_BUILD)
 			endif()
 		endif()
 	endforeach()
+
+	set(WSE_PACKAGE_HAS_IUI_GAMEPAD false)
+	set(WSE_PACKAGE_IUI_GAMEPAD_DEPENDENCY_JSON "")
+	if(WSE_ENABLE_IUI_GAMEPAD)
+		set(WSE_PACKAGE_HAS_IUI_GAMEPAD true)
+		string(CONCAT WSE_PACKAGE_IUI_GAMEPAD_DEPENDENCY_JSON
+			"\n    \"sdl3\": {"
+			"\n      \"version\": \"${WSE_SDL3_VERSION}\","
+			"\n      \"license\": \"${WSE_SDL3_LICENSE}\","
+			"\n      \"license_file\": \"${WSE_SDL3_LICENSE_FILE}\","
+			"\n      \"notice_files\": ${WSE_SDL3_NOTICES_JSON},"
+			"\n      \"source_url\": \"${WSE_SDL3_SOURCE}\","
+			"\n      \"source_sha256\": \"${WSE_SDL3_SHA256}\","
+			"\n      \"bundled\": true,"
+			"\n      \"integration_status\": \"iui-gamepad-runtime\""
+			"\n    },")
+		install(FILES
+			"${WSE_VENDOR_SDL3_DIR}/wse-dependency.json"
+			"${WSE_VENDOR_SDL3_DIR}/${WSE_SDL3_LICENSE_FILE}"
+			DESTINATION vendor/sdl3)
+		foreach(wse_sdl3_notice IN LISTS WSE_SDL3_NOTICES)
+			get_filename_component(wse_sdl3_notice_dir "${wse_sdl3_notice}" DIRECTORY)
+			install(FILES "${WSE_VENDOR_SDL3_DIR}/${wse_sdl3_notice}"
+				DESTINATION "vendor/sdl3/${wse_sdl3_notice_dir}")
+		endforeach()
+		get_filename_component(wse_sdl3_runtime_dir "${WSE_SDL3_RUNTIME}" DIRECTORY)
+		install(FILES "${WSE_VENDOR_SDL3_DIR}/${WSE_SDL3_RUNTIME}"
+			DESTINATION "${wse_sdl3_runtime_dir}")
+		if(WIN32 AND WSE_LIBRARY_TYPE STREQUAL "STATIC")
+			install(FILES "${WSE_VENDOR_SDL3_DIR}/${WSE_SDL3_IMPLIB}"
+				DESTINATION vendor/sdl3/lib)
+		endif()
+	endif()
 
 	if(WSE_BUILD_VPJ AND WIN32 AND WSE_BUILD_OUI)
 		install(DIRECTORY api/link/ DESTINATION include/wse/api/link

@@ -21,7 +21,7 @@ import re
 import sys
 from pathlib import Path
 
-SYNC_DATE = "2026-10-15"
+SYNC_DATE = "2026-12-06"
 
 
 def read(path: Path) -> str:
@@ -119,9 +119,8 @@ def render_en(data: dict) -> str:
         "## Platforms and components",
         "",
         "A cell records that a maintained CMake preset builds the component on the platform.",
-        "Hardware claims are separate: physical validation states live in the",
-        "[hardware validation design](../design/en/HardwareValidation.md) and stay",
-        "`HARDWARE_NOT_RUN` until device evidence is accepted.",
+        "Physical evidence and its status are recorded in the",
+        "[hardware validation design](../design/en/HardwareValidation.md).",
         "",
     ]
     lines += platform_table(data, "yes", "-")
@@ -131,12 +130,16 @@ def render_en(data: dict) -> str:
         "on top of these presets; the release archives record their exact contents in",
         "`wse-package.json`.",
         "",
+        "[C++ Gamepad](../design/en/IuiGamepad.md) is an opt-in IUI feature. The IUI column does",
+        "not record Gamepad activation or physical controller compatibility.",
+        "",
         "## Pinned third-party dependencies",
         "",
     ]
     lines += dependency_table(data)
     lines += ["", "## Change history", "", "| Date | Change |", "| --- | --- |",
-              f"| {SYNC_DATE} | Synchronize documentation identity with WSE {data['version']}. |", ""]
+              f"| {SYNC_DATE} | Record optional IUI Gamepad and the SDL3 dependency pin. |",
+              f"| 2026-10-15 | Synchronize documentation identity with WSE {data['version']}. |", ""]
     return "\n".join(lines)
 
 
@@ -161,9 +164,7 @@ def render_ja(data: dict) -> str:
         "## PlatformとComponent",
         "",
         "セルは、維持されているCMake PresetがそのPlatformでComponentをBuildすることを示します。",
-        "Hardwareの主張は別勘定です: 実機検証の状態は",
-        "[Hardware Validation設計](../design/ja/HardwareValidation.md)にあり、実機Evidenceが",
-        "受理されるまで`HARDWARE_NOT_RUN`のままです。",
+        "実機の証跡と状態は[Hardware Validation設計](../design/ja/HardwareValidation.md)で管理します。",
         "",
     ]
     lines += platform_table(data, "対応", "-")
@@ -172,12 +173,16 @@ def render_ja(data: dict) -> str:
         "Access-controlledなVPJ Componentと各言語Bindingは、これらのPresetに重ねるConfigure時",
         "Optionです。Release Archiveの正確な内容は`wse-package.json`が記録します。",
         "",
+        "[C++ Gamepad](../design/ja/IuiGamepad.md)は選択式のIUI機能です。表のIUI列はGamepadの有効化や",
+        "コントローラーの実機互換性を示しません。",
+        "",
         "## Pinned third-party dependencies",
         "",
     ]
     lines += dependency_table(data)
     lines += ["", "## 変更履歴", "", "| 日付 | 変更内容 |", "| --- | --- |",
-              f"| {SYNC_DATE} | 文書のVersion表記をWSE {data['version']}へ同期。 |", ""]
+              f"| {SYNC_DATE} | 選択式IUI Gamepadと固定版SDL3を追加。 |",
+              f"| 2026-10-15 | 文書のVersion表記をWSE {data['version']}へ同期。 |", ""]
     return "\n".join(lines)
 
 

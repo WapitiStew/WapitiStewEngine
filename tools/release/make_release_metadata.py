@@ -37,6 +37,66 @@ def _component(name: str, version: str, license_id: str, description: str, hashe
     return component
 
 
+def _verify_gamepad_package(root: Path, manifest: dict) -> None:
+    """Reconcile the optional SDK feature with the actual SDL payload before stamping it."""
+    enabled = manifest.get("features", {}).get("iui_gamepad", False)
+    vendor = root / "vendor/sdl3"
+    catalog = manifest.get("dependency_catalog", {}).get("sdl3")
+    runtimes = list(root.glob("bin/SDL3*.dll")) + list(root.glob("lib/libSDL3.so*"))
+    headers = [root / f"include/wse/api/iui/device/{name}"
+               for name in ("Gamepad.h", "GamepadError.h")]
+    if not enabled:
+        if vendor.exists() or catalog or runtimes or any(path.exists() for path in headers):
+            raise ValueError("Gamepad is disabled but the package contains Gamepad or SDL3 files.")
+        return
+
+    identity_path = vendor / "wse-dependency.json"
+    if (enabled is not True or not manifest.get("components", {}).get("iui")
+            or not catalog or catalog.get("bundled") is not True or not identity_path.is_file()
+            or not all(path.is_file() for path in headers)):
+        raise ValueError("Gamepad package lacks its public headers or SDL3 dependency identity.")
+
+    identity = _load_json(identity_path)
+    source = identity.get("source", {})
+    if (identity.get("name") != "sdl3" or identity.get("version") != catalog.get("version")
+            or not catalog.get("version") or identity.get("license") != "Zlib"
+            or catalog.get("license") != "Zlib"
+            or not source.get("sha256") or source.get("sha256") != catalog.get("source_sha256")
+            or not source.get("url") or source.get("url") != catalog.get("source_url")):
+        raise ValueError("SDL3 identity disagrees with the pinned package dependency catalog.")
+
+    target = identity.get("target", {})
+    platform = target.get("platform")
+    architecture = target.get("architecture")
+    runtime_name = {"windows": "bin/SDL3.dll", "linux": "lib/libSDL3.so.0"}.get(platform)
+    if (runtime_name is None or runtimes != [root / runtime_name] or not runtimes[0].is_file()
+            or architecture not in ("x86_64", "arm64")
+            or (platform == "windows" and architecture != "x86_64")
+            or target.get("linkage") != "shared"):
+        raise ValueError("SDL3 package lacks the correct shared runtime for its target.")
+    import_library = vendor / "lib/SDL3.lib"
+    expected_import_library = platform == "windows" and manifest.get("library_type") == "STATIC"
+    if import_library.is_file() != expected_import_library:
+        raise ValueError("SDL3 import library does not match the package link configuration.")
+
+    license_file = identity.get("license_file")
+    notice_files = identity.get("notice_files")
+    if (not isinstance(license_file, str) or not license_file
+            or license_file != catalog.get("license_file")
+            or not isinstance(notice_files, list) or not notice_files
+            or notice_files != catalog.get("notice_files")):
+        raise ValueError("SDL3 license and bundled-code notice paths disagree with the catalog.")
+    for name in [license_file, *notice_files]:
+        if not isinstance(name, str) or not name:
+            raise ValueError("SDL3 notice paths must be nonempty strings.")
+        relative = Path(name)
+        path = vendor / relative
+        if (relative.is_absolute() or ".." in relative.parts
+                or vendor.resolve() not in path.resolve().parents or not path.is_file()
+                or path.stat().st_size == 0):
+            raise ValueError(f"Missing or invalid SDL3 redistribution notice: {name}")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-root", type=Path, required=True,
@@ -68,6 +128,12 @@ def main() -> int:
         print("An extension package must retain its separate license terms.", file=sys.stderr)
         return 1
 
+    try:
+        _verify_gamepad_package(package_root, manifest)
+    except (ValueError, OSError) as exc:
+        print(exc, file=sys.stderr)
+        return 1
+
     components = [_component(
         "wonderstew-engine", version, license_expression,
         f"WSE {manifest.get('library_type', '?')} package, source tree {manifest.get('source_commit', '?')}",
@@ -96,13 +162,27 @@ def main() -> int:
             hashes.append({"alg": "SHA-256", "content": source["sha256"]})
         catalog_entry = manifest.get("dependency_catalog", {}).get(name, {})
         dependency_version = catalog_entry.get("version") or source.get("archive_name", "unknown")
-        components.append(_component(
+        component = _component(
             name, dependency_version, identity.get("license", "unknown"),
-            catalog_entry.get("integration_status", "vendored dependency"), hashes))
+            catalog_entry.get("integration_status", "vendored dependency"), hashes if name != "sdl3" else [])
+        if name == "sdl3":
+            if identity_path.parent != vendor_root / "sdl3":
+                print("SDL3 identity must be in vendor/sdl3.", file=sys.stderr)
+                return 1
+            component["licenses"] = [{"license": {"id": identity["license"]}}]
+            # The pinned hash identifies the upstream source archive, not the built DLL/SO.
+            component["externalReferences"] = [
+                {"type": "distribution", "url": source["url"], "hashes": hashes}
+            ]
+        components.append(component)
         license_file = identity.get("license_file")
         license_note = (
             f"`vendor/{identity_path.parent.name}/{license_file}`" if license_file
             else "its upstream distribution")
+        additional_notices = identity.get("notice_files", [])
+        if additional_notices:
+            license_note += ", " + ", ".join(
+                f"`vendor/{identity_path.parent.name}/{path}`" for path in additional_notices)
         notices.append(
             f"- **{name}** {dependency_version} - license: {identity.get('license', 'unknown')}"
             f" - text: {license_note}")

@@ -2,7 +2,7 @@
 
 > Canonical source: [English Samples](README.md)
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-10-15
+> Last synchronized: 2026-12-06
 
 Sampleは`example/<言語>/<Component>/`の構成で配置します。各SampleのHeaderに別途記載が無い限り、
 Sampleは実機を必要としません。物理Deviceが無い環境では、失敗ではなく読取可否StateまたはStructured
@@ -15,7 +15,7 @@ Errorとして報告します。
 | `example/<言語>/core/` | Runtime情報、所有Frame Buffer、待機、Cancellation |
 | `example/<言語>/xpt/` | 明示Deadline付きのPortable Transport |
 | `example/<言語>/tmr/` | Camera列挙、Profile選択、所有Frame 1枚の取得 |
-| `example/<言語>/iui/` | Keyboardの読取可否と一貫したKey Snapshot |
+| `example/<言語>/iui/` | Keyboardのスナップショットと選択式C++ Gamepad入力 |
 | `example/<言語>/oui/` | Handle-freeなProjection描画 |
 | `example/offline_consumer/` | Install済みPackageを利用する外部CMake Consumer |
 
@@ -35,6 +35,7 @@ Errorとして報告します。
 | Tmr 解像度変更 | 対応 | 対応 | 対応 | 対応 | 対応 |
 | Tmr 10 Frame Stream | 対応 | 対応 | 対応 | 対応 | 対応 |
 | IUI Keyboard Snapshot | 対応 | 対応 | 対応 | 対応 | 対応 |
+| IUI Gamepadフレーム | 選択式 | — | — | — | — |
 | OUI Projection描画 | 対応 | 対応 | 対応 | 対応 | 対応 |
 
 C# Bindingは`api/wse/capi`の平坦C ABI経由でNative facadeへ到達し、他の3言語は各言語固有のNative層を
@@ -44,6 +45,10 @@ Connector、Legacyな Projector 制御面は含めません。
 Access-controlled ComponentはBuild Optionで追加のGateが掛かり、有効化したBuildにのみ存在します。
 
 ## 追加のC++ Sample
+
+[Gamepadサンプル](cpp/iui/gamepad.cpp)はアプリケーションの更新ループで接続差分と標準入力を取得します。
+[選択式C++ Gamepad機能](../doc/ja/BuildGuide.md#選択式のc-gamepad)を有効にして、
+`wse.iui.gamepad_example`をビルドします。実行時には接続中のコントローラーから入力を取得します。
 
 これらがC++のみである理由は、示す対象をBindingが公開していないためです。Coreのデータクラスと
 Log機能はBindingに含まれず、Window付きRendererも同様です。Bindingが到達できるものは上の対応状況の
@@ -116,5 +121,6 @@ JavaScript SampleはInstall済み`lang/js` DirectoryとBuild済み`wse.node`の�
 
 | 日付 | 変更内容 |
 | --- | --- |
+| 2026-12-06 | 選択式のC++ Gamepadサンプルを追加。 |
 | 2026-10-15 | 文書のVersion表記をWSE 1.1.0へ同期。 |
 | 2026-09-20 | 公開初版の仕様と手順を記載。 |

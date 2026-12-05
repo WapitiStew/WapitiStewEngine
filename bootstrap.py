@@ -512,7 +512,7 @@ def _dependency_metadata(package: Dict) -> Dict:
     recipe_sha256 = hashlib.sha256(
         json.dumps(recipe, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
-    return {
+    metadata = {
         "schema_version": 2,
         "name": package["name"],
         "version": package["version"],
@@ -533,6 +533,9 @@ def _dependency_metadata(package: Dict) -> Dict:
         "recipe_sha256": recipe_sha256,
         "system_dependencies": package.get("system_dependencies", []),
     }
+    if "notice_files" in package:
+        metadata["notice_files"] = package["notice_files"]
+    return metadata
 
 
 def _required_missing(package: Dict, target: Path) -> List[str]:

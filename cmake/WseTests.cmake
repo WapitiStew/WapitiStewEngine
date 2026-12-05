@@ -1188,6 +1188,34 @@ if(WSE_BUILD_TESTING)
 	endif()
 
 	if(WSE_BUILD_IUI)
+		if(WSE_ENABLE_IUI_GAMEPAD)
+			# Link the common implementation against a deterministic backend, without loading SDL.
+			add_executable(wse.iui.gamepad_contract
+				test/characterization/iui_gamepad_contract.cpp
+				core/iui/device/Gamepad.cpp
+				core/iui/device/GamepadError.cpp)
+			target_include_directories(wse.iui.gamepad_contract PRIVATE
+				"${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/api")
+			target_compile_definitions(wse.iui.gamepad_contract PRIVATE WSE_STATIC)
+			target_compile_features(wse.iui.gamepad_contract PRIVATE cxx_std_17)
+			target_compile_options(wse.iui.gamepad_contract PRIVATE
+				$<$<CXX_COMPILER_ID:MSVC>:/EHsc> $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+			add_test(NAME wse.iui.gamepad_contract COMMAND wse.iui.gamepad_contract)
+			set_tests_properties(wse.iui.gamepad_contract PROPERTIES TIMEOUT 15)
+
+			wse_add_characterization_test(wse.iui.gamepad_sdl_contract
+				test/characterization/iui_gamepad_sdl_contract.cpp WSE::Iui)
+			target_link_libraries(wse.iui.gamepad_sdl_contract PRIVATE WSE::PrivateSdl3)
+			set_tests_properties(wse.iui.gamepad_sdl_contract PROPERTIES TIMEOUT 30 SKIP_RETURN_CODE 77)
+
+			# This usage sample may read connected input when run. Compile it as part of the build.
+			add_executable(wse.iui.gamepad_example example/cpp/iui/gamepad.cpp)
+			target_link_libraries(wse.iui.gamepad_example PRIVATE WSE::Iui)
+			target_compile_features(wse.iui.gamepad_example PRIVATE cxx_std_17)
+			target_compile_options(wse.iui.gamepad_example PRIVATE
+				$<$<CXX_COMPILER_ID:MSVC>:/EHsc> $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
+		endif()
+
 		# Sampleは実機を必要としないが、公開APIの利用形をCompileで固定する。
 		add_executable(wse.iui.keyboard_example
 			example/cpp/iui/keyboard.cpp)

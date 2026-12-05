@@ -2,7 +2,7 @@
 
 > Canonical source: [English Architecture](../en/Architecture.md)
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-10-15
+> Last synchronized: 2026-12-06
 
 ## 対象
 
@@ -68,6 +68,7 @@ Renderer Objectは直接の言語Binding対象ではありません。対応は[
 | GEF | 型付きBIN Block、設定CSV表 | 機器固有の設定意味 | [BIN](../../../core/gef/bin/binController.cpp)、[CSV](../../../core/gef/csv/csvController.cpp) |
 | XPT | 同期通信、明示Retry判定 | 製品Protocol、Commandの暗黙再実行 | [network](../../../platform/xpt/network/)、[HTTP](../../../platform/xpt/http/HttpClient.cpp) |
 | IUI | Keyboard Snapshot、Access state、監視Worker | Text入力、IME、権限変更 | [Windows](../../../platform/iui/win/device/Keyboard.cpp)、[Linux](../../../platform/iui/linux/device/Keyboard.cpp) |
+| 選択式IUI Gamepad | アプリケーションからの明示更新、標準マッピングされた機器の状態と接続差分 | 操作割り当て、フォーカス、更新頻度 | [SDL3内部アダプター](../../../platform/iui/sdl/device/SdlGamepadBackend.cpp) |
 | OUI | 描画Backend、Surface、世代付き資源ID、Projection Pass | Camera取得、Calibration方針 | [Renderer](../../../core/oui/renderer/Renderer.cpp)、[backend境界](../../../core/oui/renderer/RendererBackend.h) |
 | Tmr | Device Session、Capability、取得・制御、切り離されたFrame | ApplicationのFrame Queue、Projection Scheduling | [CameraSession](../../../core/tmr/camera/Camera.cpp)、[backend境界](../../../core/tmr/camera/CameraBackend.h) |
 
@@ -126,7 +127,7 @@ Data配置・観測可能な契約は規範であり、内部Source対応表はA
 - [Hardware Validation](HardwareValidation.md): Build、Contract、Smoke、Certificationの区別。
 
 Component契約は[Portable Core](PortableCore.md)、[GEF](GefFileFormats.md)、[XPT](XptTransport.md)、
-[IUI](IuiKeyboard.md)、[OUI Renderer](OuiRenderer.md)、[OUI Projection](OuiProjection.md)、
+[IUI Keyboard](IuiKeyboard.md)、[IUI Gamepad](IuiGamepad.md)、[OUI Renderer](OuiRenderer.md)、[OUI Projection](OuiProjection.md)、
 [Tmr Camera](TmrCamera.md)、[多言語Binding](LanguageBindings.md)を参照してください。
 
 ## 変更履歴
@@ -134,5 +135,6 @@ Component契約は[Portable Core](PortableCore.md)、[GEF](GefFileFormats.md)、
 
 | 日付 | 変更内容 |
 | --- | --- |
+| 2026-12-06 | IUI Gamepadの責務と内部アダプターを追加。 |
 | 2026-10-15 | 文書のVersion表記をWSE 1.1.0へ同期。 |
 | 2026-09-20 | 公開初版の仕様と手順を記載。 |

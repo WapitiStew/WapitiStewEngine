@@ -26,5 +26,8 @@ set(Vulkan_LIBRARY "/usr/lib/aarch64-linux-gnu/libvulkan.so"
 set(Vulkan_INCLUDE_DIR "/usr/include"
     CACHE PATH "Architecture-neutral Vulkan headers")
 
-# Configure checks must not attempt to execute AArch64 binaries on the build host.
-set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+# Keep WSE's default probes compile-only. Dependencies that test the linker
+# can explicitly select EXECUTABLE. Cross try_compile links without running it.
+if(NOT DEFINED CMAKE_TRY_COMPILE_TARGET_TYPE)
+    set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
+endif()

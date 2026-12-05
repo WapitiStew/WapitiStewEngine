@@ -2,7 +2,7 @@
 
 > Canonical language: English
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-10-15
+> Last synchronized: 2026-12-06
 
 Samples are organized as `example/<language>/<component>/`. Every sample is hardware-free unless
 its own header says otherwise: a machine without the physical device reports that through a
@@ -15,7 +15,7 @@ readiness state or a structured error instead of failing.
 | `example/<language>/core/` | Runtime information, owned frame buffers, waits, cancellation |
 | `example/<language>/xpt/` | Portable transport with explicit deadlines |
 | `example/<language>/tmr/` | Camera enumeration, profile selection, one owned frame |
-| `example/<language>/iui/` | Keyboard readiness and one consistent key snapshot |
+| `example/<language>/iui/` | Keyboard snapshots and optional C++ Gamepad input |
 | `example/<language>/oui/` | Handle-free projection rendering |
 | `example/offline_consumer/` | External CMake consumer of an installed package |
 
@@ -36,6 +36,7 @@ set sample for sample.
 | Tmr resolution change | yes | yes | yes | yes | yes |
 | Tmr ten-frame stream | yes | yes | yes | yes | yes |
 | IUI keyboard snapshot | yes | yes | yes | yes | yes |
+| IUI Gamepad frames | opt-in | — | — | — | — |
 | OUI projection render | yes | yes | yes | yes | yes |
 
 The C# binding reaches the native facade through the flat C ABI in `api/wse/capi`; the other three
@@ -47,6 +48,11 @@ Access-controlled components are additionally gated by their build option and ar
 builds that enable them.
 
 ## Additional C++ samples
+
+The [Gamepad sample](cpp/iui/gamepad.cpp) reads connection changes and standard controls
+using the application's update loop. Build `wse.iui.gamepad_example` with the optional
+[C++ Gamepad feature](../doc/en/BuildGuide.md#optional-c-gamepad). This sample reads attached
+controllers if executed.
 
 These stay C++ only because the language bindings do not reach what they show: the Core data
 classes and the log facility are not bound, and neither is the windowing renderer. Everything the
@@ -122,5 +128,6 @@ and the [Language Binding design](../doc/design/en/LanguageBindings.md).
 
 | Date | Change |
 | --- | --- |
+| 2026-12-06 | Add the optional C++ Gamepad sample. |
 | 2026-10-15 | Synchronize documentation identity with WSE 1.1.0. |
 | 2026-09-20 | Initial public baseline of the current contracts and procedures. |

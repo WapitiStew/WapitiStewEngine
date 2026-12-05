@@ -60,6 +60,7 @@ class StandaloneBootstrapTests(unittest.TestCase):
                 "openssl",
                 "libcurl",
                 "libcamera",
+                "sdl3",
                 "nlohmann-json",
                 "pybind11",
                 "node-api-headers",
@@ -784,7 +785,7 @@ class LanguageSelectionBootstrapTests(unittest.TestCase):
         self.assertEqual(set(manifest["language_profiles"]), {"cpp", "cs", "java", "js", "python"})
         self.assertEqual(
             set(manifest["component_profiles"]),
-            {"xpt", "gef", "iui", "oui", "tmr", "vpj", "vpj-video"},
+            {"xpt", "gef", "iui", "iui-gamepad", "oui", "tmr", "vpj", "vpj-video"},
         )
         # A toolchain is a verification tool, so its name must never collide with a shipped
         # dependency; the two live in different trees and only one of them is redistributed.
@@ -1013,6 +1014,39 @@ class LanguageSelectionBootstrapTests(unittest.TestCase):
         for target in ("linux/x86_64", "windows/x86_64", "windows/arm64"):
             packages, _, _ = BOOTSTRAP._resolve_selection(manifest, [], ["xpt"], target)
             self.assertEqual(set(packages), {"libcurl"}, target)
+
+    def test_iui_gamepad_explicitly_selects_sdl_and_keeps_the_target_identity(self):
+        manifest = self._repository_manifest()
+        sdl = next(package for package in manifest["packages"] if package["name"] == "sdl3")
+        self.assertFalse(sdl["default"])
+        packages, _, options = BOOTSTRAP._resolve_selection(manifest, [], ["iui"], "windows/x86_64")
+        self.assertEqual([], packages)
+        self.assertNotIn("WSE_ENABLE_IUI_GAMEPAD", options)
+
+        for platform, architecture, install in (("windows", "x86_64", "sdl3"),
+                                                 ("linux", "x86_64", "sdl3"),
+                                                 ("linux", "arm64", "sdl3-arm64")):
+            with self.subTest(platform=platform, architecture=architecture):
+                packages, toolchains, options = BOOTSTRAP._resolve_selection(
+                    manifest, [], ["iui-gamepad"], f"{platform}/{architecture}")
+                self.assertEqual(["sdl3"], packages)
+                self.assertEqual([], toolchains)
+                self.assertEqual("ON", options["WSE_BUILD_IUI"])
+                self.assertEqual("ON", options["WSE_ENABLE_IUI_GAMEPAD"])
+                with mock.patch.object(BOOTSTRAP, "_host_platform", return_value=platform):
+                    resolved = BOOTSTRAP._resolve_platform(sdl, architecture)
+                metadata = BOOTSTRAP._dependency_metadata(resolved)
+                self.assertEqual(install, resolved["install_subdir"])
+                self.assertEqual(architecture, metadata["target"]["architecture"])
+                self.assertEqual(sdl["sha256"], metadata["source"]["sha256"])
+                self.assertEqual(resolved["notice_files"], metadata["notice_files"])
+                if architecture == "arm64":
+                    self.assertIn("-DCMAKE_TRY_COMPILE_TARGET_TYPE=EXECUTABLE",
+                                  resolved["config"]["build"]["commands"][0])
+
+        with mock.patch.object(BOOTSTRAP, "_host_platform", return_value="windows"):
+            with self.assertRaisesRegex(BOOTSTRAP.BootstrapError, "does not support.*arm64"):
+                BOOTSTRAP._resolve_platform(sdl, "arm64")
 
     def test_the_selection_target_follows_the_cross_target_architecture(self):
         host = BOOTSTRAP._host_platform()

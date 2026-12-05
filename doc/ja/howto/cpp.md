@@ -2,7 +2,7 @@
 
 > Canonical source: [English C++ How-to](../../en/howto/cpp.md)
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-10-15
+> Last synchronized: 2026-12-06
 
 C++プログラミングでの基本的な使い方を説明します。
 
@@ -114,10 +114,41 @@ Text／IME入力ではありません。
 
 *詳細なAPI仕様は[API Reference](../API_REFERENCE.md)をご参照ください。*
 
+### 例 ゲームパッド
+
+IUIを[選択式のC++ Gamepad機能](../BuildGuide.md#選択式のc-gamepad)付きでビルドします。
+[サンプル全体](../../../example/cpp/iui/gamepad.cpp)はメインスレッドで`wse::iui::Gamepad`を初期化し、
+入力処理周期ごとに1回更新します。接続・切断ID、`South`ボタンの押下・解放、正規化済みのスティックと
+トリガーの値を表示します。更新が成功しても、接続台数がゼロなら機器一覧は空です。
+
+次のコードはアプリケーションのメインループで1回の更新を処理します。`input_active`はアプリケーションの
+フォーカス方針に従って設定します。全体の更新が失敗したら使用中の操作を解除します。更新が成功した場合は、
+入力休止中でも接続差分を処理できます。休止や失敗から復帰した最初の有効フレームでは、押し続けていたボタンを
+`isDown()`で確認でき、押下・解放差分は空です。
+
+```cpp
+const auto status = gamepad.update(input_active);
+const auto& frame = gamepad.frame();
+if (status.succeeded() && frame.isFresh(std::chrono::steady_clock::now())) {
+    for (const auto& sample : frame.gamepads) {
+        if (sample.sample_state == wse::iui::eGamepadSampleState::Ready) {
+            const bool accept = sample.wasPressed(wse::iui::eGamepadButton::South);
+            const auto steer = sample.left_x;
+            // Apply this device's actions here.
+        }
+    }
+}
+```
+
+フレームの参照は次の更新または終了まで有効です。機器の入力が取得不能になったり、機器が切断されたりした場合は、
+割り当てた操作を解除します。SDLホストで使う場合は`Hosted`を選び、[IUI Gamepad設計](../../design/ja/IuiGamepad.md)に
+従ってWSEより先に同じSDLランタイムを更新します。
+
 ## 変更履歴
 
 
 | 日付 | 変更内容 |
 | --- | --- |
+| 2026-12-06 | Gamepadのサンプルとアプリケーションループでの使い方を追加。 |
 | 2026-10-15 | 文書のVersion表記をWSE 1.1.0へ同期。 |
 | 2026-09-20 | 公開初版の仕様と手順を記載。 |

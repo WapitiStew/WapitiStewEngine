@@ -60,6 +60,58 @@ class LicensingTests(unittest.TestCase):
         self.assertNotEqual(0, result.returncode)
         self.assertFalse((self.prefix / "sbom.cdx.json").exists())
 
+    def stage_gamepad(self):
+        manifest_path = self.prefix / "wse-package.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        bootstrap = json.loads((ROOT / "bootstrap-manifest.json").read_text(encoding="utf-8"))
+        pin = next(package for package in bootstrap["packages"] if package["name"] == "sdl3")
+        catalog = {key: pin[key] for key in ("version", "license", "license_file", "notice_files")}
+        catalog.update(bundled=True, source_url=pin["url"], source_sha256=pin["sha256"])
+        manifest.update(components={"iui": True}, features={"iui_gamepad": True},
+                        library_type="STATIC", dependency_catalog={"sdl3": catalog})
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        vendor = self.prefix / "vendor/sdl3"
+        payload = [self.prefix / "bin/SDL3.dll", vendor / "lib/SDL3.lib"]
+        payload += [self.prefix / f"include/wse/api/iui/device/{name}"
+                    for name in ("Gamepad.h", "GamepadError.h")]
+        payload += [vendor / name for name in [pin["license_file"], *pin["notice_files"]]]
+        for path in payload:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"fixture")
+        identity = {key: pin[key] for key in ("name", "version", "license", "license_file", "notice_files")}
+        identity.update(source={"url": pin["url"], "sha256": pin["sha256"]},
+                        target={"platform": "windows", "architecture": "x86_64", "linkage": "shared"})
+        (vendor / "wse-dependency.json").write_text(json.dumps(identity), encoding="utf-8")
+        return pin
+
+    def test_gamepad_metadata_reports_the_source_digest_and_notices(self):
+        self.package()
+        pin = self.stage_gamepad()
+        sdl = self.metadata()["components"][0]
+        self.assertEqual("sdl3", sdl["name"])
+        self.assertEqual(pin["version"], sdl["version"])
+        self.assertEqual([{"license": {"id": "Zlib"}}], sdl["licenses"])
+        self.assertEqual([{"type": "distribution", "url": pin["url"],
+                           "hashes": [{"alg": "SHA-256", "content": pin["sha256"]}]}],
+                         sdl["externalReferences"])
+        self.assertNotIn("hashes", sdl)
+        notices = (self.prefix / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+        for path in [pin["license_file"], *pin["notice_files"]]:
+            self.assertIn(f"vendor/sdl3/{path}", notices)
+
+    def test_gamepad_rejects_missing_bundled_code_notice(self):
+        self.package()
+        pin = self.stage_gamepad()
+        (self.prefix / "vendor/sdl3" / pin["notice_files"][0]).unlink()
+        self.metadata(succeeds=False)
+
+    def test_gamepad_rejects_sdl_runtime_in_disabled_package(self):
+        self.package()
+        runtime = self.prefix / "bin/SDL3.dll"
+        runtime.parent.mkdir()
+        runtime.write_bytes(b"unexpected SDL3")
+        self.metadata(succeeds=False)
+
     def test_public_install_and_sbom_preserve_license_and_dependency_attribution(self):
         self.package()
         for name in ("LICENSE", "NOTICE"):

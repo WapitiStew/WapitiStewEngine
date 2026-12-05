@@ -2,7 +2,7 @@
 
 > Canonical language: English
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-10-15
+> Last synchronized: 2026-12-06
 
 ## Scope
 
@@ -76,6 +76,7 @@ override the public headers or these normative designs.
 | GEF | Typed binary blocks and setting CSV tables | Device-specific setting semantics | [BIN](../../../core/gef/bin/binController.cpp), [CSV](../../../core/gef/csv/csvController.cpp) |
 | XPT | Synchronous transport and explicit retry decisions | Product protocols or implicit replay of commands | [network](../../../platform/xpt/network/), [HTTP](../../../platform/xpt/http/HttpClient.cpp) |
 | IUI | Keyboard snapshots, access state and monitor worker | Text input, IME or permission changes | [Windows](../../../platform/iui/win/device/Keyboard.cpp), [Linux](../../../platform/iui/linux/device/Keyboard.cpp) |
+| IUI Gamepad (opt-in) | Application-driven update, mapped controller state and connection changes | Action assignment, focus and update cadence | [Private SDL3 adapter](../../../platform/iui/sdl/device/SdlGamepadBackend.cpp) |
 | OUI | Render backend, surfaces, generation-bearing resource identities, projection passes | Camera acquisition or calibration policy | [Renderer](../../../core/oui/renderer/Renderer.cpp), [backend seam](../../../core/oui/renderer/RendererBackend.h) |
 | Tmr | Device session, capabilities, capture, controls and detached frames | Application frame queues or projection scheduling | [CameraSession](../../../core/tmr/camera/Camera.cpp), [backend seam](../../../core/tmr/camera/CameraBackend.h) |
 
@@ -136,7 +137,7 @@ describe the current implementation and may change without an API change.
 - [Hardware validation](HardwareValidation.md) separates build, contract, smoke, and certification states.
 
 Component contracts are defined by [Portable Core](PortableCore.md), [GEF](GefFileFormats.md), [XPT](XptTransport.md),
-[IUI Keyboard](IuiKeyboard.md),
+[IUI Keyboard](IuiKeyboard.md), [IUI Gamepad](IuiGamepad.md),
 [OUI Renderer](OuiRenderer.md), [OUI Projection](OuiProjection.md),
 [Tmr Camera](TmrCamera.md), and [Language Bindings](LanguageBindings.md).
 
@@ -145,5 +146,6 @@ Component contracts are defined by [Portable Core](PortableCore.md), [GEF](GefFi
 
 | Date | Change |
 | --- | --- |
+| 2026-12-06 | Add the IUI Gamepad component boundary and adapter. |
 | 2026-10-15 | Synchronize documentation identity with WSE 1.1.0. |
 | 2026-09-20 | Initial public baseline of the current contracts and procedures. |

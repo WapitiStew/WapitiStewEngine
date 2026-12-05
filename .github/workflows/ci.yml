@@ -129,6 +129,93 @@ jobs:
         run: |
           ./build-consumer/wse_modern_target_consumer
 
+  iui-gamepad-package:
+    name: IUI Gamepad package (${{ matrix.os }}, ${{ matrix.library }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, ubuntu-24.04]
+        library: [shared, static]
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux joystick discovery headers
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libudev-dev
+
+      - name: Construct and verify the default-off IUI package before provisioning SDL3
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($IsWindows) { $preset = "windows-msvc-${{ matrix.library }}-core" }
+          else { $preset = "linux-gcc-${{ matrix.library }}-iui" }
+          cmake --preset $preset -B build/gamepad-off -DWSE_BUILD_IUI=ON -DWSE_BUILD_TESTING=OFF
+          cmake --build build/gamepad-off --config Release --parallel 4
+          cmake --install build/gamepad-off --config Release --prefix package-gamepad-off
+          python test/package/verify_public_package.py --package-root package-gamepad-off --expect-component iui
+          python tools/release/make_release_metadata.py --package-root package-gamepad-off
+          cmake -S test/consumer -B consumer-gamepad-off `
+            "-DWSE_PACKAGE_ROOT=$PWD/package-gamepad-off" `
+            -DWSE_EXPECT_IUI_ONLY=ON -DWSE_EXPECT_IUI_GAMEPAD=OFF
+          cmake --build consumer-gamepad-off --config Release --parallel 4
+          ctest --test-dir consumer-gamepad-off -C Release --output-on-failure
+
+      - name: Bootstrap the pinned SDL3 dependency
+        run: python bootstrap.py --component iui-gamepad
+
+      - name: Test and verify the enabled IUI package and generated metadata
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($IsWindows) { $preset = "windows-msvc-${{ matrix.library }}-core" }
+          else { $preset = "linux-gcc-${{ matrix.library }}-iui" }
+          cmake --preset $preset -B build/gamepad-on -DWSE_BUILD_IUI=ON -DWSE_ENABLE_IUI_GAMEPAD=ON
+          cmake --build build/gamepad-on --config Release --parallel 4
+          ctest --test-dir build/gamepad-on -C Release --output-on-failure
+          cmake --install build/gamepad-on --config Release --prefix package-gamepad-on
+          python test/package/verify_public_package.py --package-root package-gamepad-on --expect-component iui
+          python tools/release/make_release_metadata.py --package-root package-gamepad-on
+          cmake -S test/consumer -B consumer-gamepad-on `
+            "-DWSE_PACKAGE_ROOT=$PWD/package-gamepad-on" `
+            -DWSE_EXPECT_IUI_ONLY=ON -DWSE_EXPECT_IUI_GAMEPAD=ON
+          cmake --build consumer-gamepad-on --config Release --parallel 4
+          ctest --test-dir consumer-gamepad-on -C Release --output-on-failure
+
+  linux-arm64-iui-gamepad-cross:
+    name: Linux ARM64 IUI Gamepad cross-build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the AArch64 toolchain and Linux joystick discovery headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libudev-dev
+
+      - name: Bootstrap SDL3 for the target architecture
+        run: python3 bootstrap.py --component iui-gamepad --target-architecture arm64
+
+      - name: Cross-build, install and compile an external IUI consumer
+        shell: bash
+        run: |
+          for library in shared static; do
+            build="build/arm64-gamepad-$library"
+            package="$PWD/package-arm64-gamepad-$library"
+            cmake --preset "linux-arm64-gcc-$library-iui" -B "$build" -DWSE_ENABLE_IUI_GAMEPAD=ON -DWSE_BUILD_TESTING=OFF
+            cmake --build "$build" --parallel 4
+            cmake --install "$build" --prefix "$package"
+            aarch64-linux-gnu-readelf -h "$package/lib/libSDL3.so.0" | grep -F AArch64
+            python3 test/package/verify_public_package.py --package-root "$package" --expect-component iui
+            python3 tools/release/make_release_metadata.py --package-root "$package"
+            cmake -S test/consumer -B "$build/consumer" -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/toolchains/linux-aarch64-gcc.cmake" -DWSE_PACKAGE_ROOT="$package" -DWSE_EXPECT_IUI_ONLY=ON -DWSE_EXPECT_IUI_GAMEPAD=ON
+            cmake --build "$build/consumer" --parallel 4
+          done
+
   # The memory-safety gate: the whole Core CTest suite under AddressSanitizer (which carries
   # LeakSanitizer on Linux) and UndefinedBehaviorSanitizer, with recovery disabled so any finding
   # aborts the test. ThreadSanitizer needs its own job when the concurrent components (camera,

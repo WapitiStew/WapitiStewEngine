@@ -369,6 +369,123 @@
       }
     },
     {
+      "name": "sdl3",
+      "role": "dependency",
+      "default": false,
+      "version": "3.4.22",
+      "license": "Zlib",
+      "license_file": "LICENSE.txt",
+      "notice_files": [
+        "notices/HIDAPI-BSD.txt",
+        "notices/yuv2rgb-BSD.txt",
+        "notices/fdlibm-e_atan2.c"
+      ],
+      "install_subdir": "sdl3",
+      "linkage": "shared",
+      "metadata_file": "wse-dependency.json",
+      "required_files": [
+        "include/SDL3/SDL_gamepad.h",
+        "LICENSE.txt",
+        "notices/HIDAPI-BSD.txt",
+        "notices/yuv2rgb-BSD.txt",
+        "notices/fdlibm-e_atan2.c"
+      ],
+      "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz",
+      "archive_name": "SDL3-3.4.22.tar.gz",
+      "sha256": "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427",
+      "config": {
+        "build_working_dir": "SDL3-3.4.22"
+      },
+      "platforms": {
+        "windows": {
+          "required_files": ["bin/SDL3.dll", "lib/SDL3.lib"],
+          "config": {
+            "extracted_dir": "sdl3-3.4.22-extract-windows",
+            "build": {
+              "commands": [
+                ["cmake", "-S", ".", "-B", "{build_root}/release", "-G", "Visual Studio 17 2022", "-A", "x64", "-DCMAKE_INSTALL_PREFIX={extract_root}/install", "-DCMAKE_INSTALL_LIBDIR=lib", "-DSDL_SHARED=ON", "-DSDL_STATIC=OFF", "-DSDL_TESTS=OFF", "-DSDL_TEST_LIBRARY=OFF", "-DSDL_EXAMPLES=OFF", "-DSDL_JOYSTICK=ON", "-DSDL_HIDAPI=ON", "-DSDL_HIDAPI_JOYSTICK=ON", "-DSDL_HIDAPI_LIBUSB=OFF", "-DSDL_VIRTUAL_JOYSTICK=ON"],
+                ["cmake", "--build", "{build_root}/release", "--config", "Release", "--parallel", "4"],
+                ["cmake", "--install", "{build_root}/release", "--config", "Release"]
+              ]
+            },
+            "copy_rules": [
+              {"from": "install/include", "to": "include", "type": "dir"},
+              {"from": "install/bin/SDL3.dll", "to": "bin/SDL3.dll", "type": "file"},
+              {"from": "install/lib/SDL3.lib", "to": "lib/SDL3.lib", "type": "file"},
+              {"from": "SDL3-3.4.22/LICENSE.txt", "to": "LICENSE.txt", "type": "file"},
+              {"from": "SDL3-3.4.22/src/hidapi/LICENSE-bsd.txt", "to": "notices/HIDAPI-BSD.txt", "type": "file"},
+              {"from": "SDL3-3.4.22/src/video/yuv2rgb/LICENSE", "to": "notices/yuv2rgb-BSD.txt", "type": "file"},
+              {"from": "SDL3-3.4.22/src/libm/e_atan2.c", "to": "notices/fdlibm-e_atan2.c", "type": "file"}
+            ]
+          },
+          "architectures": {
+            "x86_64": {}
+          }
+        },
+        "linux": {
+          "system_dependencies": [
+            "libudev development headers for Linux hot-plug (Ubuntu and Raspberry Pi OS: libudev-dev)",
+            "Optional desktop SDL drivers use system development packages at build time and system libraries at runtime"
+          ],
+          "notice_files": [
+            "notices/HIDAPI-BSD.txt",
+            "notices/yuv2rgb-BSD.txt",
+            "notices/fdlibm-e_atan2.c",
+            "notices/edid-parse.c",
+            "notices/imKStoUCS.c",
+            "notices/xdg-user-dirs.c"
+          ],
+          "required_files": [
+            "lib/libSDL3.so.0",
+            "notices/edid-parse.c",
+            "notices/imKStoUCS.c",
+            "notices/xdg-user-dirs.c"
+          ],
+          "config": {
+            "extracted_dir": "sdl3-3.4.22-extract-linux",
+            "build": {
+              "commands": [
+                ["cmake", "-S", ".", "-B", "{build_root}/release", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX={extract_root}/install", "-DCMAKE_INSTALL_LIBDIR=lib", "-DSDL_SHARED=ON", "-DSDL_STATIC=OFF", "-DSDL_TESTS=OFF", "-DSDL_TEST_LIBRARY=OFF", "-DSDL_EXAMPLES=OFF", "-DSDL_UNIX_CONSOLE_BUILD=ON", "-DSDL_JOYSTICK=ON", "-DSDL_HIDAPI=ON", "-DSDL_HIDAPI_JOYSTICK=ON", "-DSDL_HIDAPI_LIBUSB=OFF", "-DSDL_VIRTUAL_JOYSTICK=ON", "-DSDL_LIBUDEV=ON"],
+                ["cmake", "--build", "{build_root}/release", "--parallel", "4"],
+                ["cmake", "--install", "{build_root}/release"]
+              ]
+            },
+            "copy_rules": [
+              {"from": "install/include", "to": "include", "type": "dir"},
+              {"from": "install/lib/libSDL3.so.0", "to": "lib/libSDL3.so.0", "type": "file"},
+              {"from": "SDL3-3.4.22/LICENSE.txt", "to": "LICENSE.txt", "type": "file"},
+              {"from": "SDL3-3.4.22/src/hidapi/LICENSE-bsd.txt", "to": "notices/HIDAPI-BSD.txt", "type": "file"},
+              {"from": "SDL3-3.4.22/src/video/yuv2rgb/LICENSE", "to": "notices/yuv2rgb-BSD.txt", "type": "file"},
+              {"from": "SDL3-3.4.22/src/libm/e_atan2.c", "to": "notices/fdlibm-e_atan2.c", "type": "file"},
+              {"from": "SDL3-3.4.22/src/video/x11/edid-parse.c", "to": "notices/edid-parse.c", "type": "file"},
+              {"from": "SDL3-3.4.22/src/events/imKStoUCS.c", "to": "notices/imKStoUCS.c", "type": "file"},
+              {"from": "SDL3-3.4.22/src/filesystem/unix/SDL_sysfilesystem.c", "to": "notices/xdg-user-dirs.c", "type": "file"}
+            ]
+          },
+          "architectures": {
+            "x86_64": {},
+            "arm64": {
+              "install_subdir": "sdl3-arm64",
+              "system_dependencies": [
+                "GNU AArch64 cross compiler and target libudev development headers",
+                "Optional desktop SDL drivers use target system development packages at build time and system libraries at runtime"
+              ],
+              "config": {
+                "extracted_dir": "sdl3-3.4.22-extract-linux-arm64",
+                "build": {
+                  "commands": [
+                    ["cmake", "-S", ".", "-B", "{build_root}/release", "-DCMAKE_TOOLCHAIN_FILE={wse_root}/cmake/toolchains/linux-aarch64-gcc.cmake", "-DCMAKE_TRY_COMPILE_TARGET_TYPE=EXECUTABLE", "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX={extract_root}/install", "-DCMAKE_INSTALL_LIBDIR=lib", "-DSDL_SHARED=ON", "-DSDL_STATIC=OFF", "-DSDL_TESTS=OFF", "-DSDL_TEST_LIBRARY=OFF", "-DSDL_EXAMPLES=OFF", "-DSDL_UNIX_CONSOLE_BUILD=ON", "-DSDL_JOYSTICK=ON", "-DSDL_HIDAPI=ON", "-DSDL_HIDAPI_JOYSTICK=ON", "-DSDL_HIDAPI_LIBUSB=OFF", "-DSDL_VIRTUAL_JOYSTICK=ON", "-DSDL_LIBUDEV=ON"],
+                    ["cmake", "--build", "{build_root}/release", "--parallel", "4"],
+                    ["cmake", "--install", "{build_root}/release"]
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "pybind11",
       "role": "dependency",
       "default": false,
@@ -832,6 +949,13 @@
         "implies": [],
         "cmake": {
           "WSE_BUILD_IUI": "ON"
+        }
+      },
+      "iui-gamepad": {
+        "packages": ["sdl3"],
+        "implies": ["iui"],
+        "cmake": {
+          "WSE_ENABLE_IUI_GAMEPAD": "ON"
         }
       },
       "oui": {

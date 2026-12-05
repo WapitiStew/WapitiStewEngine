@@ -2,7 +2,7 @@
 
 > Canonical language: English
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-10-15
+> Last synchronized: 2026-12-06
 
 ## Status vocabulary
 
@@ -27,6 +27,14 @@ Physical keyboard/camera/display tests are disabled by default and require an ex
 equipment. They must restore display modes, stop streams, close handles, and preserve device state on
 success, failure, timeout, and interruption. Destructive media initialization requires separate owner
 authorization and exact-target verification.
+
+## Gamepad physical evidence
+
+The [IUI Gamepad](IuiGamepad.md) physical evaluation is `HARDWARE_ON_HOLD`. The device-free
+contract tests and SDL virtual-device tests provide software evidence. For a future physical
+run, approve the individual controllers, platform, transport and test scope first. Record USB
+and Bluetooth separately, and include disconnect/reconnect, simultaneous devices, device access,
+latency, stability, CPU/memory use and stick drift for the approved setup.
 
 ## Opt-in Windows execution
 
@@ -99,5 +107,6 @@ compatibility gate or owner waiver does not establish hardware certification.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-06 | Record the Gamepad hardware hold and criteria for a future approved run. |
 | 2026-10-15 | Synchronize documentation identity with WSE 1.1.0. |
 | 2026-09-20 | Initial public baseline of the current contracts and procedures. |

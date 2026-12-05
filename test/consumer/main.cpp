@@ -68,6 +68,15 @@ int main()
 
 	wse::setMinimumLogLevel(originalLevel);
 
+#if defined(WSE_HAS_IUI_GAMEPAD)
+	wse::iui::Gamepad gamepad;
+	if (gamepad.frame().state != wse::iui::eGamepadFrameState::NotUpdated
+			|| !gamepad.frame().gamepads.empty())
+	{
+		return 93;
+	}
+#endif
+
 #if defined(WSE_CONSUMER_INCLUDE_VPJ_CONTROL)
 	wse::vpj::ModelProfileRegistry profileRegistry;
 	const auto unknownModel = profileRegistry.resolveIdentity("consumer.unknown-model");

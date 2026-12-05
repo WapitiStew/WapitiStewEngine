@@ -2,7 +2,7 @@
 
 > Canonical language: English
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-11-14
+> Last synchronized: 2026-12-06
 
 ## Build model
 
@@ -242,6 +242,36 @@ The SBOM generator reads this explicit expression and refuses missing license me
 must not silently assign new terms to an older package. Public package verification checks the exact
 SDK license and notice bytes. Installed Node package metadata uses the same combined expression.
 
+Release staging runs [make_release_metadata.py](../../../tools/release/make_release_metadata.py)
+against the installed package before archiving. It generates `sbom.cdx.json` (CycloneDX 1.5) and
+`THIRD_PARTY_NOTICES.md` at the package root from `wse-package.json` and the installed
+`vendor/*/wse-dependency.json` identities. The `dependency_catalog` in `wse-package.json` is the
+catalog of dependencies the project can select. Use the release SBOM for the inventory of the
+specific package. Dependency archive hashes describe the pinned sources. `cmake --install` stages
+the metadata and license files used by the separate generator.
+
+The [optional C++ Gamepad](IuiGamepad.md) selects SDL 3.4.22 through Bootstrap's
+`--component iui-gamepad` and CMake's `WSE_ENABLE_IUI_GAMEPAD=ON`. WSE SHARED and STATIC
+configurations both use the bundled shared SDL runtime. Consumers link `WSE::Iui`, which
+advertises `WSE_HAS_IUI_GAMEPAD=1`. SDL headers and types stay private. The package feature
+flag is `features.iui_gamepad` in `wse-package.json`. On Windows x64 the runtime is
+`bin/SDL3.dll` and STATIC packages also carry `vendor/sdl3/lib/SDL3.lib`. On Linux x64 and
+ARM64 the runtime is `lib/libSDL3.so.0` and SHARED WSE uses an `$ORIGIN` loader path.
+The installed CMake config restores the link target needed by STATIC consumers. With Gamepad
+disabled, the package excludes the Gamepad headers and SDL runtime, license files and
+dependency identity. CMake configure remains offline.
+
+The Linux SDL runtime inherits the libc ABI used for its build. The Ubuntu 24.04 x64
+verification build imports `GLIBC_2.38` symbols. For releases targeting older distributions,
+build SDL and WSE with the intended target sysroot and verify the installed consumer on
+that distribution.
+
+With Gamepad enabled, `vendor/sdl3` carries SDL's Zlib license, the retained HIDAPI, yuv2rgb
+and fdlibm notices, and the pinned version, source and archive SHA-256. Verify that the
+generated SDL entry, associated notices and installed payload agree. With Gamepad disabled,
+the package, SBOM and third-party notices exclude SDL. Apply these checks to SHARED and STATIC
+packages.
+
 An overlay supplies `WSE_EXTENSION_LICENSE_IDENTIFIER` and `WSE_EXTENSION_LICENSE_FILE` from its
 target hook. A selected overlay without these terms fails configure. Its license is installed as
 `LICENSE.extension`, while the public LICENSE and NOTICE remain unchanged. The package and SBOM
@@ -255,6 +285,7 @@ attribution and rejection of missing or incorrectly narrowed terms.
 
 | Date | Change |
 | --- | --- |
+| 2026-12-06 | Specify the Gamepad package boundary, Linux libc compatibility, and installed-package SBOM and notice generation. |
 | 2026-11-14 | Define installed-first Windows Python startup, UTF-8 output, and offline/cache-safe runtime fallback. |
 | 2026-10-15 | Synchronize documentation identity with WSE 1.1.0. |
 | 2026-09-21 | Added public Apache notices and explicit license metadata for public and combined packages. |

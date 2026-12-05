@@ -2,7 +2,7 @@
 
 > Canonical source: [English Build and Install Guide](../en/BuildGuide.md)
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-11-14
+> Last synchronized: 2026-12-06
 
 ## Compilerと文書の品質Gate
 
@@ -155,6 +155,28 @@ cmake --preset wse-local
 検証用ToolchainはこのときもHost Nativeのままです。JDKやNode.js RuntimeはBuild対象のMachineではなく、
 Buildを実行するMachine上で動作する必要があるためです。
 
+### 選択式のC++ Gamepad
+
+`iui-gamepad`を選択すると固定版SDL3を準備し、生成するPresetでIUI Gamepadを有効にします。
+WindowsまたはLinuxでWSEのソースルートから実行します。
+
+```bat
+bootstrap.bat --language cpp --component iui-gamepad
+cmake --preset wse-local
+cmake --build build\wse-local --config Release
+```
+
+```sh
+python3 bootstrap.py --language cpp --component iui-gamepad
+cmake --preset wse-local
+cmake --build build/wse-local
+```
+
+オフラインではBootstrapに`--offline --cache-dir <cache>`を指定し、同じコンポーネント選択で準備したキャッシュを使います。
+手動構成ではSDL3を準備したうえで`WSE_BUILD_IUI=ON`と`WSE_ENABLE_IUI_GAMEPAD=ON`を指定します。
+`WSE_ENABLE_IUI_GAMEPAD`の既定値は`OFF`です。C++アプリケーションは`WSE::Iui`をリンクします。APIと対応範囲は
+[Gamepad設計](../design/ja/IuiGamepad.md)を参照してください。
+
 ### 生成されるPreset
 
 解決した選択は`CMakeUserPresets.json`にConfigure Preset `wse-local`として書き出されます。Host既定のCore
@@ -169,8 +191,8 @@ ArchiveをName／Version付きで報告します。`--check`は選択した各To
 ## Dependency Bootstrap
 
 WSE source rootの`bootstrap-manifest.json`はlibjpeg-turbo 3.0.4、
-libcurl 8.21.0、libcamera 0.7.2、nlohmann/json 3.12.0、pybind11 3.1.0およびOptional Node-API Binding用
-Node 24.19.0 Headerを固定します。CMake ConfigureはNetwork取得を行いません。
+libcurl 8.21.0、libcamera 0.7.2、nlohmann/json 3.12.0、pybind11 3.1.0、Optional Node-API Binding用の
+Node 24.19.0 Header、選択式Gamepad用のSDL 3.4.22を固定します。CMakeの構成はオフラインで行います。
 
 Networkへ接続できるStaging PCでは、WSE source rootから次を実行します。`--cache-dir`にはOffline PCへ
 搬送するDirectoryを指定します。
@@ -629,6 +651,7 @@ Legacy削除Programにより2026-09-13に削除しました。旧名が必要な
 
 | 日付 | 変更内容 |
 | --- | --- |
+| 2026-12-06 | C++ GamepadのBootstrap選択とビルドオプションを追加。 |
 | 2026-11-14 | Windowsの導入済みPython検出、UTF-8出力取得、Offline／Cacheを守る起動手順を説明。 |
 | 2026-10-15 | 文書のVersion表記をWSE 1.1.0へ同期。 |
 | 2026-09-20 | 公開初版の仕様と手順を記載。 |

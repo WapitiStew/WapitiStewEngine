@@ -41,6 +41,27 @@ find_package(WonderStewEngine CONFIG REQUIRED
 	NO_DEFAULT_PATH
 )
 
+if(DEFINED WSE_EXPECT_IUI_GAMEPAD)
+	if((WSE_EXPECT_IUI_GAMEPAD AND NOT WSE_PACKAGE_HAS_IUI_GAMEPAD)
+			OR (NOT WSE_EXPECT_IUI_GAMEPAD AND WSE_PACKAGE_HAS_IUI_GAMEPAD))
+		message(FATAL_ERROR "Installed Gamepad support differs from WSE_EXPECT_IUI_GAMEPAD.")
+	endif()
+endif()
+if(TARGET WSE::Iui)
+	get_target_property(wse_iui_definitions WSE::Iui INTERFACE_COMPILE_DEFINITIONS)
+	if((WSE_PACKAGE_HAS_IUI_GAMEPAD AND NOT "WSE_HAS_IUI_GAMEPAD=1" IN_LIST wse_iui_definitions)
+			OR (NOT WSE_PACKAGE_HAS_IUI_GAMEPAD AND "WSE_HAS_IUI_GAMEPAD=1" IN_LIST wse_iui_definitions))
+		message(FATAL_ERROR "WSE::Iui Gamepad compile definition disagrees with the package configuration.")
+	endif()
+endif()
+if(WSE_PACKAGE_HAS_IUI_GAMEPAD AND WSE_PACKAGE_LIBRARY_TYPE STREQUAL "STATIC")
+	if(NOT TARGET WSE::PrivateSdl3)
+		message(FATAL_ERROR "Static Gamepad package is missing the private SDL3 link backend.")
+	endif()
+elseif(TARGET WSE::PrivateSdl3)
+	message(FATAL_ERROR "Package unnecessarily exposes the private SDL3 link backend.")
+endif()
+
 if(DEFINED WSE_EXPECT_VERSION)
 	if(NOT WSE_PACKAGE_VERSION STREQUAL WSE_EXPECT_VERSION)
 		message(FATAL_ERROR "Installed CMake package version differs from ${WSE_EXPECT_VERSION}")
@@ -413,6 +434,22 @@ function(wse_add_consumer_test target_name)
 				"$<TARGET_FILE_DIR:${target_name}>")
 	endif()
 
+	if(WSE_PACKAGE_HAS_IUI_GAMEPAD)
+		if(WIN32)
+			set(wse_gamepad_runtime "${WSE_PACKAGE_ROOT}/bin/SDL3.dll")
+		elseif(WSE_PACKAGE_LIBRARY_TYPE STREQUAL "SHARED")
+			# This test puts WSE's shared library alongside the executable. Preserve
+			# its SDL3 neighbor so the installed $ORIGIN contract still applies.
+			set(wse_gamepad_runtime "${WSE_PACKAGE_ROOT}/lib/libSDL3.so.0")
+		endif()
+		if(DEFINED wse_gamepad_runtime)
+			add_custom_command(TARGET ${target_name} POST_BUILD
+				COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+					"${wse_gamepad_runtime}" "$<TARGET_FILE_DIR:${target_name}>"
+				VERBATIM)
+		endif()
+	endif()
+
 	add_test(NAME ${target_name} COMMAND ${target_name})
 endfunction()
 
@@ -422,6 +459,8 @@ if(WSE_EXPECT_VPJ_CONTROL OR WSE_EXPECT_VPJ_VIDEO)
 	# The modern VPJ contract deliberately spells only the highest-level target.
 	# XPT and Core must arrive through WSE::Vpj's transitive interface.
 	set(WSE_MODERN_CONSUMER_LINK_TARGETS WSE::Vpj)
+elseif(WSE_EXPECT_IUI_ONLY)
+	set(WSE_MODERN_CONSUMER_LINK_TARGETS WSE::Iui)
 endif()
 wse_add_consumer_test(wse_modern_target_consumer
 	${WSE_MODERN_CONSUMER_LINK_TARGETS})

@@ -30,6 +30,30 @@ set(WSE_LIBJPEG_TURBO_BOOTSTRAP_VERSION "3.0.4")
 set(WSE_LIBJPEG_TURBO_BOOTSTRAP_LICENSE "IJG, BSD-3-Clause and Zlib")
 set(WSE_LIBJPEG_TURBO_BOOTSTRAP_SHA256 "0c58853494f31a65329e567569d8614f35a74c1251bdcca10bb3d01689b35035")
 
+if(WSE_ENABLE_IUI_GAMEPAD)
+	# Read SDL's pin from the same manifest Bootstrap resolves, including the source digest
+	# that distinguishes this runtime from an arbitrary system copy.
+	file(READ "${CMAKE_CURRENT_SOURCE_DIR}/bootstrap-manifest.json" wse_bootstrap_manifest)
+	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+		"${CMAKE_CURRENT_SOURCE_DIR}/bootstrap-manifest.json")
+	string(JSON wse_bootstrap_count LENGTH "${wse_bootstrap_manifest}" packages)
+	math(EXPR wse_bootstrap_last "${wse_bootstrap_count} - 1")
+	foreach(wse_package_index RANGE "${wse_bootstrap_last}")
+		string(JSON wse_bootstrap_name GET "${wse_bootstrap_manifest}" packages ${wse_package_index} name)
+		if(wse_bootstrap_name STREQUAL "sdl3")
+			string(JSON WSE_SDL3_PIN GET "${wse_bootstrap_manifest}" packages ${wse_package_index})
+			break()
+		endif()
+	endforeach()
+	if(NOT DEFINED WSE_SDL3_PIN)
+		message(FATAL_ERROR "The Bootstrap manifest lacks the SDL3 gamepad dependency.")
+	endif()
+	string(JSON WSE_SDL3_VERSION GET "${WSE_SDL3_PIN}" version)
+	string(JSON WSE_SDL3_LICENSE GET "${WSE_SDL3_PIN}" license)
+	string(JSON WSE_SDL3_SHA256 GET "${WSE_SDL3_PIN}" sha256)
+	string(JSON WSE_SDL3_SOURCE GET "${WSE_SDL3_PIN}" url)
+endif()
+
 # ------------------------------------------------------------------------------------------------
 # Dependency roots and path resolution.
 # ------------------------------------------------------------------------------------------------
@@ -39,6 +63,79 @@ set(WSE_LIBJPEG_TURBO_BOOTSTRAP_SHA256 "0c58853494f31a65329e567569d8614f35a74c12
 # without relocating the rest. The tool paths do the same for the toolchains that are not vendored.
 set(WSE_DEPENDENCY_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/vendor" CACHE PATH
 	"Root directory containing WSE bootstrap-managed dependencies")
+if(WSE_ENABLE_IUI_GAMEPAD)
+	if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8
+			AND CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
+		set(WSE_SDL3_PLATFORM windows)
+		set(WSE_SDL3_ARCHITECTURE x86_64)
+		set(WSE_SDL3_VENDOR_NAME sdl3)
+		set(WSE_SDL3_RUNTIME bin/SDL3.dll)
+		set(WSE_SDL3_IMPLIB lib/SDL3.lib)
+	elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SIZEOF_VOID_P EQUAL 8
+			AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|amd64|AMD64|aarch64|arm64|ARM64)$")
+		set(WSE_SDL3_PLATFORM linux)
+		set(WSE_SDL3_RUNTIME lib/libSDL3.so.0)
+		if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+			set(WSE_SDL3_ARCHITECTURE arm64)
+			set(WSE_SDL3_VENDOR_NAME sdl3-arm64)
+		else()
+			set(WSE_SDL3_ARCHITECTURE x86_64)
+			set(WSE_SDL3_VENDOR_NAME sdl3)
+		endif()
+	else()
+		message(FATAL_ERROR "IUI gamepad supports Windows x64 and Linux x64/ARM64 targets.")
+	endif()
+
+	get_filename_component(WSE_VENDOR_SDL3_DIR
+		"${WSE_DEPENDENCY_ROOT}/${WSE_SDL3_VENDOR_NAME}" ABSOLUTE
+		BASE_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
+	string(JSON WSE_SDL3_LICENSE_FILE GET "${WSE_SDL3_PIN}" license_file)
+	string(JSON WSE_SDL3_NOTICES_JSON ERROR_VARIABLE wse_notice_override GET
+		"${WSE_SDL3_PIN}" platforms "${WSE_SDL3_PLATFORM}" notice_files)
+	if(wse_notice_override)
+		string(JSON WSE_SDL3_NOTICES_JSON GET "${WSE_SDL3_PIN}" notice_files)
+	endif()
+	string(JSON wse_sdl3_notice_count LENGTH "${WSE_SDL3_NOTICES_JSON}")
+	math(EXPR wse_sdl3_notice_last "${wse_sdl3_notice_count} - 1")
+	set(WSE_SDL3_NOTICES "")
+	foreach(wse_notice_index RANGE "${wse_sdl3_notice_last}")
+		string(JSON wse_sdl3_notice GET "${WSE_SDL3_NOTICES_JSON}" ${wse_notice_index})
+		list(APPEND WSE_SDL3_NOTICES "${wse_sdl3_notice}")
+	endforeach()
+	foreach(wse_sdl3_file IN ITEMS include/SDL3/SDL_gamepad.h wse-dependency.json
+			${WSE_SDL3_LICENSE_FILE} ${WSE_SDL3_NOTICES} ${WSE_SDL3_RUNTIME} ${WSE_SDL3_IMPLIB})
+		if(NOT EXISTS "${WSE_VENDOR_SDL3_DIR}/${wse_sdl3_file}")
+			message(FATAL_ERROR "Missing SDL3 file ${WSE_VENDOR_SDL3_DIR}/${wse_sdl3_file}. "
+				"Run bootstrap.py --component iui-gamepad for target ${WSE_SDL3_ARCHITECTURE}.")
+		endif()
+	endforeach()
+	file(READ "${WSE_VENDOR_SDL3_DIR}/wse-dependency.json" wse_sdl3_identity)
+	string(JSON wse_sdl3_vendor_name GET "${wse_sdl3_identity}" name)
+	string(JSON wse_sdl3_vendor_version GET "${wse_sdl3_identity}" version)
+	string(JSON wse_sdl3_vendor_license GET "${wse_sdl3_identity}" license)
+	string(JSON wse_sdl3_vendor_sha GET "${wse_sdl3_identity}" source sha256)
+	string(JSON wse_sdl3_vendor_platform GET "${wse_sdl3_identity}" target platform)
+	string(JSON wse_sdl3_vendor_arch GET "${wse_sdl3_identity}" target architecture)
+	if(NOT wse_sdl3_vendor_name STREQUAL "sdl3"
+			OR NOT wse_sdl3_vendor_version STREQUAL WSE_SDL3_VERSION
+			OR NOT wse_sdl3_vendor_license STREQUAL WSE_SDL3_LICENSE
+			OR NOT wse_sdl3_vendor_sha STREQUAL WSE_SDL3_SHA256
+			OR NOT wse_sdl3_vendor_platform STREQUAL WSE_SDL3_PLATFORM
+			OR NOT wse_sdl3_vendor_arch STREQUAL WSE_SDL3_ARCHITECTURE)
+		message(FATAL_ERROR "SDL3 identity mismatch in ${WSE_VENDOR_SDL3_DIR}. "
+			"Run bootstrap.py --component iui-gamepad for target ${WSE_SDL3_ARCHITECTURE}.")
+	endif()
+	add_library(WSE::PrivateSdl3 SHARED IMPORTED GLOBAL)
+	set_target_properties(WSE::PrivateSdl3 PROPERTIES
+		IMPORTED_LOCATION "${WSE_VENDOR_SDL3_DIR}/${WSE_SDL3_RUNTIME}"
+		INTERFACE_INCLUDE_DIRECTORIES "${WSE_VENDOR_SDL3_DIR}/include")
+	if(WIN32)
+		set_target_properties(WSE::PrivateSdl3 PROPERTIES
+			IMPORTED_IMPLIB "${WSE_VENDOR_SDL3_DIR}/${WSE_SDL3_IMPLIB}")
+	else()
+		set_target_properties(WSE::PrivateSdl3 PROPERTIES IMPORTED_SONAME libSDL3.so.0)
+	endif()
+endif()
 set(WSE_VPJ_LIBJPEG_TURBO_ROOT "" CACHE PATH
 	"Optional VPJ libjpeg-turbo root; defaults to <WSE_DEPENDENCY_ROOT>/vpj/libjpeg-turbo[-platform]")
 set(WSE_LIBCURL_ROOT "" CACHE PATH

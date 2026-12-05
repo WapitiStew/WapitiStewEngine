@@ -2,7 +2,7 @@
 
 > Canonical language: English
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-11-05
+> Last synchronized: 2026-12-06
 
 This reference covers headers installed under `include/wse/api` and the optional installed language
 bindings. Implementation details, device-specific extensions, and components absent from the public
@@ -131,6 +131,25 @@ Python WseTransferError, Java TransferException, JavaScript TransferError fields
 TransferException preserve failed-send counts and truncated UDP prefix/source (BIND-TRANSFER-05).
 Existing base exception handlers still catch them. Read the count before deciding how to recover;
 never automatically replay the original payload. See [binding error values](../design/en/LanguageBindings.md).
+
+## Optional IUI Gamepad (C++)
+
+`wse::iui::Gamepad` is available through `<iui/stew.h>` and `WSE::Iui` when
+`WSE_ENABLE_IUI_GAMEPAD=ON`. The target then defines `WSE_HAS_IUI_GAMEPAD=1`.
+Initialize on the main thread, call `update(input_active)` once per input tick, and read
+the borrowed `frame()` and `findDeviceInfo(id)` views before the next update. `GamepadStatus`
+reports overall failure and each frame sample has its own availability and error.
+
+| Query | Result |
+| --- | --- |
+| `frame().connection_changes` | Connected and disconnected IDs observed by this update. |
+| `frame().gamepads` / `frame().findState(id)` | Consistent multi-device observation / per-device view. |
+| `isDown`, `isUp`, `wasPressed`, `wasReleased` | Current state and frame-local edges for a supported ready button. |
+| `axis_value` and axis fields | Normalized stick (`[-1, 1]`) or trigger (`[0, 1]`) value. |
+| `isFresh` | Whether the frame permits input and meets the configured observation age limit. |
+
+See the [IUI Gamepad design](../design/en/IuiGamepad.md) for lifetimes, normalization,
+runtime ownership, and the requirements for consuming a frame.
 
 ## Tmr WebCamera
 
@@ -269,6 +288,7 @@ See [C ABI partial transfer](../design/en/CAbiContract.md) for guarantees and li
 
 | Date | Change |
 | --- | --- |
+| 2026-12-06 | Document the opt-in C++ Gamepad API and frame queries. |
 | 2026-11-05 | Add the opt-in async logging runtime, typed body builder and completion contract. |
 | 2026-10-15 | Synchronize documentation identity with WSE 1.1.0. |
 | 2026-10-15 | Document arbitrary positive int32 baud requests, exact OS readback and the 15 representative rates. |

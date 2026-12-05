@@ -19,7 +19,10 @@
     "java": @WSE_PACKAGE_BUILD_JAVA@,
     "dotnet": @WSE_PACKAGE_BUILD_DOTNET@
   },
-  "dependency_catalog": {
+  "features": {
+    "iui_gamepad": @WSE_PACKAGE_HAS_IUI_GAMEPAD@
+  },
+  "dependency_catalog": {@WSE_PACKAGE_IUI_GAMEPAD_DEPENDENCY_JSON@
     "libcurl": {
       "version": "@WSE_LIBCURL_BOOTSTRAP_VERSION@",
       "license": "@WSE_LIBCURL_BOOTSTRAP_LICENSE@",

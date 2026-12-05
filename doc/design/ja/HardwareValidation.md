@@ -2,7 +2,7 @@
 
 > Canonical source: [English Hardware Validation Design](../en/HardwareValidation.md)
 > Documentation version: WSE 1.1.0
-> Last synchronized: 2026-10-15
+> Last synchronized: 2026-12-06
 
 ## 状態語彙
 
@@ -25,6 +25,13 @@ Firmware／Driver、Backend、Build Option、Dependency Identity、Test一覧、
 物理Keyboard／Camera／Display Testは既定無効で、明示Optionと承認済み機材が必要です。成功、失敗、Timeout、中断の全経路で
 Display modeを復元し、Streamを停止し、HandleをCloseしてDevice状態を保持します。記録Media初期化等の破壊操作は
 別のOwner承認とTarget実体確認を要求します。
+
+## Gamepadの実機証跡
+
+[IUI Gamepad](IuiGamepad.md)の実機評価は`HARDWARE_ON_HOLD`です。機器不要の契約テストとSDL仮想機器の結果は
+ソフトウェアの証跡です。今後実機で実施する際は、個々のコントローラー、プラットフォーム、接続方式と試験範囲を
+先に承認します。USBとBluetoothを分け、承認済みの構成で切断・再接続、複数台同時接続、機器アクセス、入力遅延、安定性、
+CPU・メモリ使用量、スティックドリフトを記録します。
 
 ## Windows実機Testの明示実行
 
@@ -88,5 +95,6 @@ Access-controlled DeviceのRecordは管理環境内だけで扱います。Softw
 
 | 日付 | 変更内容 |
 | --- | --- |
+| 2026-12-06 | Gamepadの実機保留と今後承認を得て実施する場合の条件を追加。 |
 | 2026-10-15 | 文書のVersion表記をWSE 1.1.0へ同期。 |
 | 2026-09-20 | 公開初版の仕様と手順を記載。 |
